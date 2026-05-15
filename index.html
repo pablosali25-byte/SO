@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actividad: Sistemas Operativos</title>
+<style>
+  :root {
+    --bg:     #0a1628;
+    --mid:    #0d2137;
+    --card:   #112840;
+    --cyan:   #00c8ff;
+    --green:  #00e5a0;
+    --orange: #ff7a35;
+    --purple: #bb86fc;
+    --white:  #ffffff;
+    --offW:   #c8d8e8;
+    --gray:   #7a9bb5;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--mid);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-title { flex: 1; }
+  .header-title .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--gray); margin-bottom: 3px; }
+  .header-title h1, .header-title h2 { font-size: 20px; font-weight: 700; margin: 0; }
+  .header-title p  { font-size: 13px; color: var(--cyan); margin-top: 4px; }
+  .header-cyan  { border-bottom: 3px solid var(--cyan); }
+  .header-green { border-bottom: 3px solid var(--green); }
+  .header-purple{ border-bottom: 3px solid var(--purple); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--card);
+    color: var(--gray);
+    transition: all .18s;
+    white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.15); }
+  .btn-cyan   { background: var(--cyan);   color: var(--bg); }
+  .btn-green  { background: var(--green);  color: var(--bg); }
+  .btn-purple { background: var(--purple); color: var(--bg); }
+  .btn-outline-purple { border: 1px solid rgba(187,134,252,.45); color: var(--purple); }
+  .btn-outline-cyan   { border: 1px solid rgba(0,200,255,.35);   color: var(--cyan);   }
+  .btn-filter { padding: 9px 14px; }
+  .btn-filter.active { background: var(--cyan); color: var(--bg); }
+  .btn-full { width: 100%; padding: 13px; font-size: 14px; border-radius: 10px; margin-top: 18px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { text-align: right; }
+  .progress-wrap span { font-size: 11px; color: var(--gray); display: block; margin-bottom: 3px; }
+  .progress-track { width: 120px; height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-left: auto; }
+  .progress-fill  { height: 100%; background: var(--cyan); border-radius: 3px; transition: width .35s; }
+
+  /* ── CONTENT WRAPPER ── */
+  .content { padding: 22px 28px; max-width: 750px; margin: 0 auto; }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: var(--card);
+    border: 1px solid rgba(0,200,255,.3);
+    border-left: 4px solid var(--cyan);
+    border-radius: 8px;
+    padding: 13px 17px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: var(--offW);
+    line-height: 1.7;
+  }
+  .info-box a { color: var(--cyan); cursor: pointer; text-decoration: none; }
+  .info-box strong { color: var(--white); }
+
+  /* ── FILTERS ── */
+  .filters { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .search-input {
+    flex: 1; min-width: 180px;
+    background: var(--card);
+    border: 1px solid rgba(0,200,255,.25);
+    border-radius: 8px;
+    padding: 9px 13px;
+    color: var(--white);
+    font-size: 13px;
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--gray); }
+  .count-label { font-size: 12px; color: var(--gray); margin-bottom: 12px; }
+
+  /* ── SO GRID ── */
+  .so-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .so-card {
+    border-radius: 10px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    user-select: none;
+  }
+  .so-card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .so-card.prop  { background: rgba(255,122,53,.09); border: 1px solid rgba(255,122,53,.38); }
+  .so-card.open  { background: rgba(0,229,160,.09); border: 1px solid rgba(0,229,160,.38); }
+  .so-card .so-icon { font-size: 26px; margin-bottom: 6px; }
+  .so-card .so-name { font-weight: 700; font-size: 13px; color: var(--white); margin-bottom: 2px; }
+  .so-card .so-meta { font-size: 11px; color: var(--gray); margin-bottom: 8px; }
+  .badge {
+    display: inline-block;
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .8px;
+    padding: 2px 8px; border-radius: 20px;
+    color: var(--bg);
+  }
+  .badge-prop { background: var(--orange); }
+  .badge-open { background: var(--green);  }
+
+  /* ── SO SELECTED CARD ── */
+  .so-selected {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    padding: 13px 17px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .so-selected .big-icon { font-size: 42px; }
+  .so-selected h3 { font-size: 17px; margin-bottom: 2px; }
+  .so-selected p  { font-size: 12px; color: var(--gray); margin-bottom: 5px; }
+
+  /* ── HINT BOX ── */
+  .hint-box {
+    background: rgba(187,134,252,.1);
+    border: 1px solid rgba(187,134,252,.28);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 13px;
+    color: var(--offW);
+    line-height: 1.6;
+  }
+
+  /* ── QUESTION CARDS ── */
+  .q-list { display: flex; flex-direction: column; gap: 13px; }
+  .q-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    padding: 14px 17px;
+    transition: border-color .2s;
+  }
+  .q-card.done { border-color: rgba(0,200,255,.45); }
+  .q-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9px; gap: 10px; }
+  .q-label { font-weight: 600; font-size: 14px; color: var(--white); }
+  .q-label.done { color: var(--cyan); }
+  .q-num {
+    background: rgba(0,200,255,.18);
+    color: var(--cyan);
+    border-radius: 20px;
+    padding: 1px 7px;
+    font-size: 11px;
+    margin-right: 7px;
+  }
+  .check-ok { color: var(--green); font-size: 13px; margin-left: 6px; }
+  .btn-help {
+    background: rgba(187,134,252,.15);
+    border: 1px solid rgba(187,134,252,.38);
+    color: var(--purple);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12px; font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-help:hover { background: rgba(187,134,252,.28); }
+
+  .q-input, .q-select, .q-textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid rgba(0,200,255,.2);
+    border-radius: 6px;
+    padding: 9px 11px;
+    color: var(--white);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .q-input:focus, .q-select:focus, .q-textarea:focus { border-color: rgba(0,200,255,.55); }
+  .q-select option { background: var(--mid); }
+  .q-select { cursor: pointer; }
+  .q-textarea { resize: vertical; min-height: 72px; }
+
+  /* ── RESULT CARD ── */
+  .result-card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); }
+  .result-header { padding: 17px 22px; border-bottom: 1px solid rgba(255,255,255,.08); display: flex; justify-content: space-between; align-items: center; }
+  .result-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--gray); margin-bottom: 3px; }
+  .result-header h3 { font-size: 21px; font-weight: 800; margin-top: 2px; }
+  .result-body { padding: 17px 22px; }
+  .result-row { border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 11px; margin-bottom: 11px; }
+  .result-row:last-child { border-bottom: none; }
+  .result-qlabel { font-size: 10px; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .result-answer { font-size: 14px; color: var(--white); white-space: pre-wrap; line-height: 1.6; }
+  .result-answer.empty { color: rgba(122,155,181,.5); font-style: italic; }
+  .score-box { margin-top: 14px; background: var(--bg); border-radius: 8px; padding: 14px; text-align: center; }
+  .score-num { font-size: 30px; font-weight: 800; color: var(--cyan); }
+  .score-sub { font-size: 12px; color: var(--gray); margin: 3px 0 6px; }
+  .score-msg { font-size: 16px; }
+
+  /* ══════════════════════════════════════════
+     GUÍA GENERAL
+  ══════════════════════════════════════════ */
+  .objective-box {
+    background: rgba(0,200,255,.1);
+    border: 1px solid rgba(0,200,255,.3);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 15px 18px;
+    margin-bottom: 26px;
+  }
+  .objective-box .eyebrow { font-size: 10px; color: var(--cyan); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .objective-box p { font-size: 15px; color: var(--white); line-height: 1.75; }
+
+  .section-title { font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 12px; margin-top: 26px; }
+
+  /* accordion */
+  .accordion { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .acc-item { background: var(--card); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; overflow: hidden; transition: border-color .2s; }
+  .acc-item.open { border-color: rgba(0,200,255,.35); }
+  .acc-trigger {
+    display: flex; align-items: center; gap: 13px;
+    padding: 13px 17px; cursor: pointer;
+    list-style: none; user-select: none;
+  }
+  .acc-trigger::-webkit-details-marker { display: none; }
+  .acc-circle {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .acc-info { flex: 1; }
+  .acc-step { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+  .acc-step-title { font-weight: 700; font-size: 14px; color: var(--white); }
+  .acc-chevron { color: var(--gray); font-size: 16px; transition: transform .2s; flex-shrink: 0; }
+  details[open] .acc-chevron { transform: rotate(180deg); }
+  .acc-body { padding: 0 17px 17px; border-top: 1px solid rgba(255,255,255,.06); }
+  .acc-body p { font-size: 14px; color: var(--offW); line-height: 1.75; margin: 12px 0 10px; }
+  .acc-tips-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .acc-tip { display: flex; gap: 9px; margin-bottom: 7px; font-size: 13px; color: var(--offW); line-height: 1.6; }
+  .tip-arrow { flex-shrink: 0; }
+
+  /* sources grid */
+  .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; }
+  .source-card { background: var(--card); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 13px 15px; }
+  .source-top { display: flex; gap: 11px; align-items: center; margin-bottom: 5px; }
+  .source-icon { font-size: 22px; }
+  .source-name { font-weight: 700; font-size: 14px; color: var(--white); }
+  .source-url  { font-size: 11px; color: var(--cyan); }
+  .source-desc { font-size: 13px; color: var(--gray); line-height: 1.5; }
+
+  /* exposicion */
+  .expo-card { background: var(--card); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 16px 20px; }
+  .expo-row { display: flex; gap: 13px; align-items: flex-start; padding-bottom: 11px; margin-bottom: 11px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .expo-row:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .expo-icon { font-size: 20px; flex-shrink: 0; }
+  .expo-label { font-size: 10px; color: var(--orange); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+  .expo-val   { font-size: 14px; color: var(--offW); }
+
+  /* evaluacion */
+  .eval-list { display: flex; flex-direction: column; gap: 7px; }
+  .eval-row {
+    background: var(--card); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px; padding: 10px 15px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .eval-left { display: flex; gap: 10px; align-items: center; }
+  .eval-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .eval-aspect { font-size: 14px; color: var(--offW); }
+  .eval-pct { font-weight: 700; font-size: 14px; }
+
+  /* ══════════════════════════════════════════
+     MODAL AYUDA
+  ══════════════════════════════════════════ */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.78);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--mid);
+    border: 1px solid rgba(187,134,252,.4);
+    border-radius: 14px;
+    max-width: 560px; width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 26px;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .modal-eyebrow { font-size: 10px; color: var(--purple); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px; }
+  .modal-header h3 { font-size: 18px; color: var(--white); }
+  .btn-close {
+    background: var(--card); border: none; color: var(--gray);
+    border-radius: 8px; padding: 5px 12px; cursor: pointer;
+    font-size: 20px; line-height: 1; flex-shrink: 0;
+  }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .modal-section p { font-size: 14px; color: var(--offW); line-height: 1.75; }
+  .modal-section ul { padding-left: 18px; }
+  .modal-section ul li { font-size: 14px; color: var(--offW); line-height: 1.75; margin-bottom: 5px; }
+  .example-row {
+    background: var(--bg);
+    border-left: 3px solid var(--green);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    font-size: 13px; color: var(--offW);
+  }
+  .error-box {
+    background: rgba(255,122,53,.1);
+    border: 1px solid rgba(255,122,53,.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .error-box p { font-size: 14px; color: var(--offW); line-height: 1.65; }
+  .modal-close-btn { width: 100%; padding: 12px; font-size: 14px; border-radius: 10px; margin-top: 4px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--card); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 1: ELEGIR SO
+══════════════════════════════════════════ -->
+<div id="screen-elegir" class="screen active">
+  <div class="header header-cyan">
+    <div class="header-title">
+      <div class="eyebrow">NTICx · Educación Secundaria Cuarto sociales/Ella. Profesor Pablo E, Sali</div>
+      <h1>🖥️ Actividad de Investigación</h1>
+      <p>Sistemas Operativos: Propietarios y de Código Abierto</p>
+    </div>
+    <button class="btn btn-outline-purple" onclick="showGuia()">📚 Ver guía</button>
+  </div>
+  <div class="content">
+    <div class="info-box">
+      <strong>📋 Consigna:</strong> Elegí un sistema operativo de la lista e investigá todo sobre él. Completá la ficha y preparate para presentarlo a la clase.
+      <a onclick="showGuia()"> ¿No sabés por dónde empezar? → Ver guía completa</a>
+    </div>
+    <div class="filters">
+      <input class="search-input" id="search-input" type="text" placeholder="🔍 Buscar sistema operativo…" oninput="filterSO()">
+      <button class="btn btn-filter active" id="filt-todos"      onclick="setFilter('todos')">🌐 Todos</button>
+      <button class="btn btn-filter"        id="filt-propietario" onclick="setFilter('propietario')">🔒 Propietarios</button>
+      <button class="btn btn-filter"        id="filt-abierto"     onclick="setFilter('abierto')">🌿 Abiertos</button>
+    </div>
+    <p class="count-label" id="count-label">34 sistemas disponibles</p>
+    <div class="so-grid" id="so-grid"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 2: INVESTIGAR
+══════════════════════════════════════════ -->
+<div id="screen-investigar" class="screen">
+  <div class="header header-cyan">
+    <button class="btn" onclick="goElegir()">← Elegir otro</button>
+    <div class="header-title">
+      <div class="eyebrow">Investigando</div>
+      <h2 id="inv-title">—</h2>
+    </div>
+    <button class="btn btn-outline-purple" onclick="showGuia()">📚 Guía</button>
+    <div class="progress-wrap">
+      <span id="progress-label">0% completado</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="content">
+    <div class="so-selected" id="so-selected-card"></div>
+    <div class="hint-box">
+      <span>💡</span>
+      <span>En cada pregunta encontrás un botón <strong style="color:var(--purple)">? Ayuda</strong> con ejemplos, cómo buscar la información y errores frecuentes a evitar.</span>
+    </div>
+    <div class="q-list" id="q-list"></div>
+    <button class="btn btn-full" id="btn-siguiente" onclick="goRevisar()" disabled>
+      Completá al menos 6 preguntas para continuar (0/10)
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 3: REVISAR
+══════════════════════════════════════════ -->
+<div id="screen-revisar" class="screen">
+  <div class="header header-green">
+    <button class="btn" onclick="showScreen('investigar')">← Editar</button>
+    <div class="header-title">
+      <div class="eyebrow" style="color:var(--green)">✅ Ficha lista</div>
+      <h2 id="rev-title">—</h2>
+    </div>
+    <button class="btn btn-cyan" onclick="goElegir()">🔄 Nuevo SO</button>
+  </div>
+  <div class="content">
+    <div class="result-card">
+      <div class="result-header" id="result-header"></div>
+      <div class="result-body" id="result-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 4: GUÍA GENERAL
+══════════════════════════════════════════ -->
+<div id="screen-guia" class="screen">
+  <div class="header header-purple">
+    <button class="btn" id="btn-guia-volver" onclick="volverdesdeguia()">← Volver</button>
+    <div class="header-title">
+      <div class="eyebrow" style="color:var(--purple)">Recurso de apoyo</div>
+      <h2>📚 Guía de Investigación</h2>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="objective-box">
+      <div class="eyebrow">🎯 Objetivo de la actividad</div>
+      <p>Investigar un sistema operativo real, comprender sus características y poder explicárselo a tus compañeros/as con tus propias palabras.</p>
+    </div>
+
+    <p class="section-title">📋 Etapas del trabajo</p>
+    <div class="accordion">
+
+      <details>
+        <summary class="acc-trigger">
+          <div class="acc-circle" style="background:rgba(0,200,255,.18);border:2px solid var(--cyan)">🎯</div>
+          <div class="acc-info">
+            <div class="acc-step" style="color:var(--cyan)">Paso 1</div>
+            <div class="acc-step-title">Elegí tu SO</div>
+          </div>
+          <span class="acc-chevron">⌄</span>
+        </summary>
+        <div class="acc-body">
+          <p>Elegí un sistema operativo que te llame la atención. No tiene que ser el que más conocés — ¡a veces los más raros son los más interesantes!</p>
+          <div class="acc-tips-label" style="color:var(--cyan)">Consejos</div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--cyan)">▸</span><span>Si usás Windows en casa, probá investigar uno de código abierto como Ubuntu o Fedora.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--cyan)">▸</span><span>Si ya conocés Linux, investigá algo diferente: un SO embebido como QNX o VxWorks.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--cyan)">▸</span><span>Los SO históricos como MS-DOS o IBM OS/360 tienen historias muy interesantes.</span></div>
+        </div>
+      </details>
+
+      <details>
+        <summary class="acc-trigger">
+          <div class="acc-circle" style="background:rgba(187,134,252,.18);border:2px solid var(--purple)">🔍</div>
+          <div class="acc-info">
+            <div class="acc-step" style="color:var(--purple)">Paso 2</div>
+            <div class="acc-step-title">Buscá información</div>
+          </div>
+          <span class="acc-chevron">⌄</span>
+        </summary>
+        <div class="acc-body">
+          <p>Usá al menos 2 fuentes distintas. Compará lo que dicen y quedate con la información que más se repite o viene de fuentes confiables.</p>
+          <div class="acc-tips-label" style="color:var(--purple)">Consejos</div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--purple)">▸</span><span>Wikipedia es un buen punto de partida, pero no la única fuente.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--purple)">▸</span><span>Los sitios oficiales tienen info muy precisa: microsoft.com, ubuntu.com, apple.com…</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--purple)">▸</span><span>YouTube tiene videos comparativos muy útiles para ver cómo se ve cada SO.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--purple)">▸</span><span>Si encontrás algo que no entendés, anotalo y preguntale a tu profe.</span></div>
+        </div>
+      </details>
+
+      <details>
+        <summary class="acc-trigger">
+          <div class="acc-circle" style="background:rgba(0,229,160,.18);border:2px solid var(--green)">📝</div>
+          <div class="acc-info">
+            <div class="acc-step" style="color:var(--green)">Paso 3</div>
+            <div class="acc-step-title">Completá la ficha</div>
+          </div>
+          <span class="acc-chevron">⌄</span>
+        </summary>
+        <div class="acc-body">
+          <p>Respondé cada pregunta con tus propias palabras. No copies y pegues — si lo entendés, podés explicarlo.</p>
+          <div class="acc-tips-label" style="color:var(--green)">Consejos</div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--green)">▸</span><span>Escribí como si le explicaras a alguien que nunca escuchó hablar del tema.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--green)">▸</span><span>Podés usar ejemplos de la vida cotidiana para explicar conceptos técnicos.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--green)">▸</span><span>Si no encontrás info sobre alguna pregunta, indicá dónde buscaste.</span></div>
+        </div>
+      </details>
+
+      <details>
+        <summary class="acc-trigger">
+          <div class="acc-circle" style="background:rgba(255,122,53,.18);border:2px solid var(--orange)">🎤</div>
+          <div class="acc-info">
+            <div class="acc-step" style="color:var(--orange)">Paso 4</div>
+            <div class="acc-step-title">Preparate para exponer</div>
+          </div>
+          <span class="acc-chevron">⌄</span>
+        </summary>
+        <div class="acc-body">
+          <p>La exposición dura 3-5 minutos. Pensá qué es lo más importante y empezá por ahí. No leas todo — contalo como si fuera una historia.</p>
+          <div class="acc-tips-label" style="color:var(--orange)">Consejos</div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--orange)">▸</span><span>Empezá con algo que llame la atención: un dato curioso, una pregunta, una imagen.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--orange)">▸</span><span>Practicá en casa frente al espejo o con alguien de tu familia.</span></div>
+          <div class="acc-tip"><span class="tip-arrow" style="color:var(--orange)">▸</span><span>Podés usar una lámina, la computadora, o simplemente hablar — lo que te resulte más cómodo.</span></div>
+        </div>
+      </details>
+
+    </div><!-- /accordion -->
+
+    <p class="section-title">🌐 ¿Dónde buscar información?</p>
+    <div class="sources-grid">
+      <div class="source-card">
+        <div class="source-top"><span class="source-icon">📖</span><div><div class="source-name">Wikipedia</div><div class="source-url">wikipedia.org</div></div></div>
+        <p class="source-desc">Buen punto de partida. Buscá el nombre exacto del SO en la barra de búsqueda.</p>
+      </div>
+      <div class="source-card">
+        <div class="source-top"><span class="source-icon">🌐</span><div><div class="source-name">Sitio oficial del SO</div><div class="source-url">varía por SO</div></div></div>
+        <p class="source-desc">La fuente más confiable para datos técnicos y fecha de lanzamiento.</p>
+      </div>
+      <div class="source-card">
+        <div class="source-top"><span class="source-icon">🐧</span><div><div class="source-name">DistroWatch</div><div class="source-url">distrowatch.com</div></div></div>
+        <p class="source-desc">Para distribuciones Linux: historial, versiones y popularidad comparada.</p>
+      </div>
+      <div class="source-card">
+        <div class="source-top"><span class="source-icon">▶️</span><div><div class="source-name">YouTube</div><div class="source-url">youtube.com</div></div></div>
+        <p class="source-desc">Buscá "nombre del SO review" o "cómo funciona nombre del SO".</p>
+      </div>
+      <div class="source-card">
+        <div class="source-top"><span class="source-icon">📚</span><div><div class="source-name">TechTarget / Britannica</div><div class="source-url">varios</div></div></div>
+        <p class="source-desc">Artículos enciclopédicos confiables en español e inglés.</p>
+      </div>
+    </div>
+
+    <p class="section-title">🎤 ¿Cómo es la exposición?</p>
+    <div class="expo-card">
+      <div class="expo-row"><span class="expo-icon">⏱️</span><div><div class="expo-label">Duración</div><div class="expo-val">3 a 5 minutos por exposición</div></div></div>
+      <div class="expo-row"><span class="expo-icon">🗂️</span><div><div class="expo-label">Formato</div><div class="expo-val">Libre: lámina, computadora, o hablar directamente</div></div></div>
+      <div class="expo-row"><span class="expo-icon">📌</span><div><div class="expo-label">Contenido mínimo</div><div class="expo-val">Nombre del SO, tipo, usos, ventajas y una curiosidad</div></div></div>
+      <div class="expo-row"><span class="expo-icon">💬</span><div><div class="expo-label">Lenguaje</div><div class="expo-val">Con tus propias palabras — no leas todo, explicalo</div></div></div>
+      <div class="expo-row"><span class="expo-icon">🙋</span><div><div class="expo-label">Preguntas</div><div class="expo-val">Tus compañeros/as podrán hacer preguntas al final</div></div></div>
+    </div>
+
+    <p class="section-title">⭐ Criterios de evaluación</p>
+    <div class="eval-list">
+      <div class="eval-row"><div class="eval-left"><div class="eval-dot" style="background:var(--cyan)"></div><span class="eval-aspect">Investigación (ficha completa)</span></div><span class="eval-pct" style="color:var(--cyan)">40%</span></div>
+      <div class="eval-row"><div class="eval-left"><div class="eval-dot" style="background:var(--green)"></div><span class="eval-aspect">Claridad al explicar</span></div><span class="eval-pct" style="color:var(--green)">25%</span></div>
+      <div class="eval-row"><div class="eval-left"><div class="eval-dot" style="background:var(--purple)"></div><span class="eval-aspect">Uso correcto del vocabulario técnico</span></div><span class="eval-pct" style="color:var(--purple)">20%</span></div>
+      <div class="eval-row"><div class="eval-left"><div class="eval-dot" style="background:var(--orange)"></div><span class="eval-aspect">Curiosidad / algo llamativo</span></div><span class="eval-pct" style="color:var(--orange)">15%</span></div>
+    </div>
+
+    <button class="btn btn-cyan btn-full" onclick="volverdesdeguia()" style="margin-top:28px">✓ Listo/a — ¡a investigar!</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL AYUDA
+══════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-eyebrow">Guía de orientación</div>
+        <h3 id="modal-title">—</h3>
+      </div>
+      <button class="btn-close" onclick="closeModalDirect()">×</button>
+    </div>
+    <div id="modal-body"></div>
+    <button class="btn btn-cyan modal-close-btn" onclick="closeModalDirect()">✓ Entendido, volver a la ficha</button>
+  </div>
+</div>
+
+<script>
+// ─── DATOS ───────────────────────────────────────────────────────────────────
+
+const SISTEMAS = [
+  { nombre:"Windows 11",      empresa:"Microsoft",          año:2021, icono:"🪟", cat:"propietario" },
+  { nombre:"Windows 10",      empresa:"Microsoft",          año:2015, icono:"🪟", cat:"propietario" },
+  { nombre:"macOS Sonoma",    empresa:"Apple",              año:2023, icono:"🍎", cat:"propietario" },
+  { nombre:"macOS Ventura",   empresa:"Apple",              año:2022, icono:"🍎", cat:"propietario" },
+  { nombre:"iOS 17",          empresa:"Apple",              año:2023, icono:"📱", cat:"propietario" },
+  { nombre:"iPadOS 17",       empresa:"Apple",              año:2023, icono:"📱", cat:"propietario" },
+  { nombre:"Android (Google)",empresa:"Google/AOSP",        año:2008, icono:"🤖", cat:"propietario" },
+  { nombre:"Chrome OS",       empresa:"Google",             año:2011, icono:"🌐", cat:"propietario" },
+  { nombre:"MS-DOS",          empresa:"Microsoft",          año:1981, icono:"⌨️", cat:"propietario" },
+  { nombre:"Windows XP",      empresa:"Microsoft",          año:2001, icono:"🪟", cat:"propietario" },
+  { nombre:"IBM OS/360",      empresa:"IBM",                año:1966, icono:"🖥️", cat:"propietario" },
+  { nombre:"Solaris",         empresa:"Oracle/Sun",         año:1992, icono:"☀️", cat:"propietario" },
+  { nombre:"HP-UX",           empresa:"Hewlett-Packard",    año:1984, icono:"🖨️", cat:"propietario" },
+  { nombre:"AIX",             empresa:"IBM",                año:1986, icono:"💼", cat:"propietario" },
+  { nombre:"z/OS",            empresa:"IBM",                año:2001, icono:"🏢", cat:"propietario" },
+  { nombre:"QNX",             empresa:"BlackBerry",         año:1980, icono:"⚡", cat:"propietario" },
+  { nombre:"VxWorks",         empresa:"Wind River",         año:1987, icono:"🚀", cat:"propietario" },
+  { nombre:"Ubuntu 24.04",    empresa:"Canonical",          año:2024, icono:"🟠", cat:"abierto" },
+  { nombre:"Debian 12",       empresa:"Comunidad",          año:1993, icono:"🌀", cat:"abierto" },
+  { nombre:"Fedora 40",       empresa:"Red Hat/Comunidad",  año:2003, icono:"🎩", cat:"abierto" },
+  { nombre:"Linux Mint",      empresa:"Comunidad",          año:2006, icono:"🌿", cat:"abierto" },
+  { nombre:"Arch Linux",      empresa:"Comunidad",          año:2002, icono:"🏹", cat:"abierto" },
+  { nombre:"Kali Linux",      empresa:"Offensive Security", año:2013, icono:"🐉", cat:"abierto" },
+  { nombre:"CentOS Stream",   empresa:"Red Hat/Comunidad",  año:2004, icono:"🔵", cat:"abierto" },
+  { nombre:"openSUSE",        empresa:"SUSE/Comunidad",     año:2005, icono:"🦎", cat:"abierto" },
+  { nombre:"Manjaro",         empresa:"Comunidad",          año:2011, icono:"🏔️", cat:"abierto" },
+  { nombre:"Elementary OS",   empresa:"Comunidad",          año:2011, icono:"✨", cat:"abierto" },
+  { nombre:"FreeBSD",         empresa:"Comunidad BSD",      año:1993, icono:"😈", cat:"abierto" },
+  { nombre:"OpenBSD",         empresa:"Comunidad BSD",      año:1996, icono:"🐡", cat:"abierto" },
+  { nombre:"Haiku OS",        empresa:"Comunidad",          año:2001, icono:"🌸", cat:"abierto" },
+  { nombre:"ReactOS",         empresa:"Comunidad",          año:1998, icono:"⚛️", cat:"abierto" },
+  { nombre:"Android-x86",     empresa:"Comunidad",          año:2009, icono:"🤖", cat:"abierto" },
+  { nombre:"Tails OS",        empresa:"Comunidad",          año:2009, icono:"🔒", cat:"abierto" },
+  { nombre:"Alpine Linux",    empresa:"Comunidad",          año:2005, icono:"🏔️", cat:"abierto" },
+];
+
+const PREGUNTAS = [
+  { id:"empresa",      label:"¿Quién lo desarrolló?",                      tipo:"text",     placeholder:"Empresa o comunidad responsable" },
+  { id:"lanzamiento",  label:"¿En qué año fue lanzado?",                    tipo:"text",     placeholder:"Año de lanzamiento" },
+  { id:"tipo",         label:"¿Es propietario o de código abierto?",        tipo:"select",   opciones:["Propietario","Código abierto","Mixto"] },
+  { id:"interfaz",     label:"¿Qué tipo de interfaz usa principalmente?",   tipo:"select",   opciones:["GUI (Gráfica)","CLI (Línea de comandos)","Ambas"] },
+  { id:"dispositivos", label:"¿En qué dispositivos se usa?",                tipo:"text",     placeholder:"PC, laptop, servidor, celular…" },
+  { id:"costo",        label:"¿Tiene costo económico?",                     tipo:"select",   opciones:["Gratuito","De pago","Incluido con el hardware","Freemium"] },
+  { id:"usos",         label:"¿Para qué se usa principalmente?",            tipo:"text",     placeholder:"Hogar, empresas, programadores, servidores…" },
+  { id:"ventajas",     label:"Nombrá 2 ventajas",                           tipo:"textarea", placeholder:"1.\n2." },
+  { id:"desventajas",  label:"Nombrá 2 desventajas",                        tipo:"textarea", placeholder:"1.\n2." },
+  { id:"curiosidad",   label:"¿Encontraste alguna curiosidad interesante?", tipo:"textarea", placeholder:"Contá algo que te haya llamado la atención…" },
+];
+
+const GUIA = {
+  empresa: {
+    titulo:"¿Quién lo desarrolló?",
+    explicacion:"Querés saber si fue creado por una empresa privada (como Microsoft o Apple) o por una comunidad de personas voluntarias (como ocurre con la mayoría de los sistemas Linux).",
+    comoBuscar:["Buscá en Wikipedia: mirá el recuadro lateral derecho, que dice 'Desarrollador'.","En el sitio oficial del SO siempre aparece quién lo creó en la sección 'About' o 'Acerca de'."],
+    ejemplos:["Microsoft Corporation → Windows","Comunidad de voluntarios → Debian","Canonical Ltd. → Ubuntu","Apple Inc. → macOS"],
+    error:"No confundas quien lo distribuye con quien lo desarrolló. Google distribuye Android, pero el núcleo Linux lo inició Linus Torvalds.",
+  },
+  lanzamiento: {
+    titulo:"¿En qué año fue lanzado?",
+    explicacion:"Queremos saber cuándo salió al público por primera vez. Algunos SO tienen versiones muy nuevas pero su historia empezó hace décadas.",
+    comoBuscar:["Wikipedia: buscá 'año de lanzamiento' o 'release date' en el artículo.","Si el SO tiene muchas versiones, indicá el año de la versión que elegiste investigar."],
+    ejemplos:["Windows: primera versión 1985, Windows 11 en 2021","Linux: núcleo creado en 1991","macOS: 2001 (antes llamado Mac OS X)"],
+    error:"No mezcles el año de la primera versión histórica con el año de la versión actual. Podés mencionar los dos si te parece interesante.",
+  },
+  tipo: {
+    titulo:"¿Es propietario o de código abierto?",
+    explicacion:"Un SO propietario tiene su código fuente oculto y pertenece a una empresa. Uno de código abierto tiene su código visible y cualquiera puede estudiarlo o modificarlo.",
+    comoBuscar:["Si lo hace una gran empresa y tiene licencia cerrada → probablemente propietario.","Si está en GitHub, tiene licencia GPL o MIT, o es una distribución Linux → código abierto.","Wikipedia siempre indica la licencia en el recuadro lateral."],
+    ejemplos:["Propietario: Windows, macOS, iOS, z/OS","Código abierto: Ubuntu, Fedora, FreeBSD","Mixto: Android (núcleo abierto + servicios propietarios de Google)"],
+    error:"Android es un caso especial: el núcleo es código abierto (AOSP), pero Google agrega servicios propietarios encima. Podés indicarlo como 'mixto'.",
+  },
+  interfaz: {
+    titulo:"¿Qué tipo de interfaz usa?",
+    explicacion:"La GUI (Graphical User Interface) usa ventanas, íconos y el mouse. La CLI (Command Line Interface) usa texto y comandos escritos. Muchos SO admiten los dos modos.",
+    comoBuscar:["Buscá imágenes del SO en Google: ¿ves ventanas y gráficos, o solo texto?","Buscá en YouTube 'demo de [nombre del SO]' para verlo en acción."],
+    ejemplos:["GUI: Windows, macOS, Ubuntu (escritorio GNOME)","CLI: MS-DOS, Alpine Linux, FreeBSD (modo texto)","Ambas: Kali Linux, Debian, Ubuntu Server"],
+    error:"Muchos SO de código abierto pueden funcionar con o sin interfaz gráfica. Si admite los dos modos, escribí 'Ambas'.",
+  },
+  dispositivos: {
+    titulo:"¿En qué dispositivos se usa?",
+    explicacion:"Los SO no solo van en computadoras. Algunos están pensados para celulares, otros para servidores, y algunos hasta para sistemas de naves espaciales o autos.",
+    comoBuscar:["Buscá 'compatible con' o 'plataformas' en el artículo de Wikipedia.","Pensá: ¿dónde viste o usaste este SO alguna vez?"],
+    ejemplos:["PC y laptop: Windows, macOS, Ubuntu","Celulares: Android, iOS","Servidores: CentOS, Debian, z/OS","Sistemas embebidos (aviones, autos): QNX, VxWorks"],
+    error:"No todos los SO sirven para todo. Un SO de servidor como z/OS no está diseñado para una PC hogareña.",
+  },
+  costo: {
+    titulo:"¿Tiene costo económico?",
+    explicacion:"Queremos saber si hay que pagarlo para usarlo legalmente. Gratuito = no cuesta dinero. De pago = hay que comprarlo o pagar una licencia.",
+    comoBuscar:["Buscá el sitio oficial y mirá si hay opción de compra o descarga gratuita.","Wikipedia menciona el tipo de licencia: GPL/MIT = generalmente gratis; EULA = generalmente pago."],
+    ejemplos:["Gratuito: Ubuntu, Fedora, FreeBSD, Android (AOSP)","De pago: Windows (licencia)","Incluido con el hardware: macOS (solo en equipos Apple)"],
+    error:"macOS es 'gratis' como actualización, pero solo funciona en hardware Apple que ya pagaste. Podés indicarlo como 'incluido con el hardware'.",
+  },
+  usos: {
+    titulo:"¿Para qué se usa principalmente?",
+    explicacion:"Cada SO fue diseñado pensando en un tipo de usuario o tarea. Algunos son para uso hogareño, otros para programadores, y otros para grandes servidores empresariales.",
+    comoBuscar:["Buscá 'para qué se usa [nombre del SO]' o 'usos de [nombre del SO]'.","Pensá: ¿quiénes lo usan? ¿Personas en casa, empresas, hospitales, científicos?"],
+    ejemplos:["Hogar y oficina: Windows, macOS","Programadores: Ubuntu, Arch Linux","Seguridad informática: Kali Linux, Tails OS","Servidores web: Debian, CentOS","Sistemas críticos: QNX, VxWorks"],
+    error:"Un SO puede tener varios usos. No hay una sola respuesta correcta — identificá para qué está principalmente pensado.",
+  },
+  ventajas: {
+    titulo:"2 ventajas del SO",
+    explicacion:"Las ventajas son las cosas positivas que tiene este SO comparado con otros. Pensá: ¿por qué alguien elegiría usarlo?",
+    comoBuscar:["Buscá 'ventajas de [nombre del SO]' o 'pros and cons [nombre del SO]'.","Pensá en: facilidad de uso, seguridad, velocidad, costo, compatibilidad, privacidad."],
+    ejemplos:["Windows: amplia compatibilidad con programas y juegos / interfaz familiar para la mayoría","Ubuntu: gratuito y seguro / no necesita antivirus habitualmente","macOS: diseño elegante / muy estable y optimizado para hardware Apple"],
+    error:"Evitá ventajas muy genéricas como 'es bueno' o 'funciona bien'. Intentá ser más específico/a.",
+  },
+  desventajas: {
+    titulo:"2 desventajas del SO",
+    explicacion:"Las desventajas son las limitaciones o problemas que tiene. Ningún SO es perfecto — todos tienen aspectos que se pueden mejorar.",
+    comoBuscar:["Buscá 'desventajas de [nombre del SO]' o 'problemas con [nombre del SO]'.","Pensá en: precio, compatibilidad, dificultad de uso, privacidad, soporte técnico."],
+    ejemplos:["Windows: más vulnerable a virus / costo de licencia","Linux en general: curva de aprendizaje / no todos los programas comerciales son compatibles","macOS: solo funciona en hardware Apple / precio elevado del hardware"],
+    error:"No confundas opiniones personales con desventajas reales. 'No me gusta cómo se ve' no es una desventaja técnica válida.",
+  },
+  curiosidad: {
+    titulo:"Una curiosidad interesante",
+    explicacion:"Esta es la parte más libre. Buscá algo que te haya sorprendido, que sea poco conocido, o que haga especial a este SO.",
+    comoBuscar:["Buscá 'datos curiosos sobre [nombre del SO]' o 'fun facts [nombre del SO]'.","Revisá la sección 'Historia' en Wikipedia — ahí suelen aparecer anécdotas.","Buscá quién lo creó y su historia personal — muchas veces son historias fascinantes."],
+    ejemplos:["Linux fue creado por Linus Torvalds cuando era estudiante universitario, en 1991.","El nombre 'Windows' viene de las ventanas que aparecen en pantalla.","QNX se usó en la sonda espacial Dawn de la NASA.","El primer virus informático de la historia atacó a MS-DOS."],
+    error:"No hay respuesta incorrecta aquí. Lo único importante es que sea algo real que encontraste en tu investigación.",
+  },
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+
+let currentSO   = null;
+let prevScreen  = "elegir";
+let currentFilt = "todos";
+let respuestas  = {};
+
+// ─── RENDER SO GRID ──────────────────────────────────────────────────────────
+
+function renderGrid() {
+  const busq = document.getElementById("search-input").value.toLowerCase();
+  const grid = document.getElementById("so-grid");
+  const filtered = SISTEMAS.filter(s => {
+    const mB = s.nombre.toLowerCase().includes(busq) || s.empresa.toLowerCase().includes(busq);
+    const mF = currentFilt === "todos" || s.cat === currentFilt;
+    return mB && mF;
+  });
+  document.getElementById("count-label").textContent = filtered.length + " sistemas disponibles";
+  grid.innerHTML = filtered.map(s => `
+    <div class="so-card ${s.cat === 'propietario' ? 'prop' : 'open'}" onclick="selectSO('${s.nombre}')">
+      <div class="so-icon">${s.icono}</div>
+      <div class="so-name">${s.nombre}</div>
+      <div class="so-meta">${s.empresa} · ${s.año}</div>
+      <span class="badge ${s.cat === 'propietario' ? 'badge-prop' : 'badge-open'}">
+        ${s.cat === 'propietario' ? '🔒 Propietario' : '🌿 Abierto'}
+      </span>
+    </div>
+  `).join("");
+}
+
+function filterSO()          { renderGrid(); }
+function setFilter(f) {
+  currentFilt = f;
+  ["todos","propietario","abierto"].forEach(id => {
+    document.getElementById("filt-" + id).classList.toggle("active", id === f);
+  });
+  renderGrid();
+}
+
+// ─── SELECT SO → GO INVESTIGAR ───────────────────────────────────────────────
+
+function selectSO(nombre) {
+  currentSO  = SISTEMAS.find(s => s.nombre === nombre);
+  respuestas = {};
+  prevScreen = "elegir";
+
+  // Header title
+  document.getElementById("inv-title").textContent = currentSO.icono + " " + currentSO.nombre;
+
+  // Selected card
+  document.getElementById("so-selected-card").innerHTML = `
+    <div class="big-icon">${currentSO.icono}</div>
+    <div>
+      <h3>${currentSO.nombre}</h3>
+      <p>Desarrollado por ${currentSO.empresa} · Lanzado en ${currentSO.año}</p>
+      <span class="badge ${currentSO.cat === 'propietario' ? 'badge-prop' : 'badge-open'}">
+        ${currentSO.cat === 'propietario' ? '🔒 PROPIETARIO' : '🌿 CÓDIGO ABIERTO'}
+      </span>
+    </div>
+  `;
+
+  buildQuestions();
+  updateProgress();
+  showScreen("investigar");
+}
+
+// ─── BUILD QUESTION LIST ──────────────────────────────────────────────────────
+
+function buildQuestions() {
+  const list = document.getElementById("q-list");
+  list.innerHTML = PREGUNTAS.map((p, i) => {
+    let field = "";
+    if (p.tipo === "text") {
+      field = `<input class="q-input" id="f-${p.id}" type="text" placeholder="${p.placeholder}" oninput="saveAnswer('${p.id}', this.value)">`;
+    } else if (p.tipo === "select") {
+      const opts = p.opciones.map(o => `<option value="${o}">${o}</option>`).join("");
+      field = `<select class="q-select" id="f-${p.id}" onchange="saveAnswer('${p.id}', this.value)"><option value="">— Elegí una opción —</option>${opts}</select>`;
+    } else {
+      field = `<textarea class="q-textarea" id="f-${p.id}" placeholder="${p.placeholder}" oninput="saveAnswer('${p.id}', this.value)" rows="3"></textarea>`;
+    }
+    return `
+      <div class="q-card" id="qcard-${p.id}">
+        <div class="q-header">
+          <label class="q-label" id="qlabel-${p.id}">
+            <span class="q-num">${i+1}</span>${p.label}<span class="check-ok" id="check-${p.id}" style="display:none">✓</span>
+          </label>
+          <button class="btn-help" onclick="openModal('${p.id}')">? Ayuda</button>
+        </div>
+        ${field}
+      </div>
+    `;
+  }).join("");
+}
+
+function saveAnswer(id, val) {
+  respuestas[id] = val;
+  const done = val.trim().length > 0;
+  document.getElementById("qcard-"  + id).classList.toggle("done", done);
+  document.getElementById("qlabel-" + id).classList.toggle("done", done);
+  document.getElementById("check-"  + id).style.display = done ? "inline" : "none";
+  updateProgress();
+}
+
+function updateProgress() {
+  const total     = PREGUNTAS.length;
+  const completed = PREGUNTAS.filter(p => respuestas[p.id]?.trim()).length;
+  const pct       = Math.round((completed / total) * 100);
+
+  document.getElementById("progress-fill").style.width  = pct + "%";
+  document.getElementById("progress-label").textContent = pct + "% completado";
+
+  const btn = document.getElementById("btn-siguiente");
+  if (completed >= 6) {
+    btn.disabled = false;
+    btn.className = "btn btn-cyan btn-full";
+    btn.textContent = "✅ Ver mi ficha de investigación →";
+  } else {
+    btn.disabled = true;
+    btn.className = "btn btn-full";
+    btn.style.cursor = "not-allowed";
+    btn.style.background = "var(--card)";
+    btn.style.color = "var(--gray)";
+    btn.textContent = `Completá al menos 6 preguntas para continuar (${completed}/${total})`;
+  }
+}
+
+// ─── GO REVISAR ───────────────────────────────────────────────────────────────
+
+function goRevisar() {
+  const completed = PREGUNTAS.filter(p => respuestas[p.id]?.trim()).length;
+
+  // Build result header
+  const headerBg = currentSO.cat === "propietario" ? "rgba(255,122,53,.15)" : "rgba(0,229,160,.15)";
+  const badgeClass = currentSO.cat === "propietario" ? "badge-prop" : "badge-open";
+  document.getElementById("result-header").style.background = headerBg;
+  document.getElementById("result-header").innerHTML = `
+    <div>
+      <div class="result-eyebrow">Ficha de Investigación</div>
+      <h3>${currentSO.icono} ${currentSO.nombre}</h3>
+    </div>
+    <span class="badge ${badgeClass}">${currentSO.cat === "propietario" ? "PROPIETARIO" : "CÓDIGO ABIERTO"}</span>
+  `;
+  document.getElementById("rev-title").textContent = currentSO.icono + " " + currentSO.nombre;
+
+  // Build result rows
+  const rows = PREGUNTAS.map(p => {
+    const ans = respuestas[p.id]?.trim() || "";
+    return `
+      <div class="result-row">
+        <div class="result-qlabel">${p.label}</div>
+        <div class="result-answer ${ans ? "" : "empty"}">${ans || "Sin respuesta"}</div>
+      </div>
+    `;
+  }).join("");
+
+  const msg = completed === PREGUNTAS.length
+    ? "🌟 ¡Investigación completa! Estás listo/a para exponer."
+    : completed >= 7
+    ? "✅ ¡Muy bien! Podés agregar más detalles."
+    : "📝 Seguí investigando para completar la ficha.";
+
+  const editBtn = completed < PREGUNTAS.length
+    ? `<button class="btn btn-outline-purple" style="margin-top:11px" onclick="showScreen('investigar')">✏️ Seguir completando</button>`
+    : "";
+
+  document.getElementById("result-body").innerHTML = rows + `
+    <div class="score-box">
+      <div class="score-num">${completed}/${PREGUNTAS.length}</div>
+      <div class="score-sub">preguntas completadas</div>
+      <div class="score-msg">${msg}</div>
+      ${editBtn}
+    </div>
+  `;
+
+  showScreen("revisar");
+}
+
+// ─── GO ELEGIR ────────────────────────────────────────────────────────────────
+
+function goElegir() {
+  currentSO  = null;
+  respuestas = {};
+  showScreen("elegir");
+}
+
+// ─── GUÍA ─────────────────────────────────────────────────────────────────────
+
+function showGuia() {
+  const active = document.querySelector(".screen.active");
+  prevScreen   = active ? active.id.replace("screen-", "") : "elegir";
+  showScreen("guia");
+}
+function volverdesdeguia() { showScreen(prevScreen); }
+
+// ─── SCREEN SWITCH ────────────────────────────────────────────────────────────
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+
+function openModal(id) {
+  const g = GUIA[id];
+  if (!g) return;
+  document.getElementById("modal-title").textContent = g.titulo;
+
+  const examples = g.ejemplos.map(e => `<div class="example-row">${e}</div>`).join("");
+  const tips     = g.comoBuscar.map(t => `<li>${t}</li>`).join("");
+
+  document.getElementById("modal-body").innerHTML = `
+    <div class="modal-section">
+      <div class="modal-section-title" style="color:var(--cyan)">🎯 ¿Qué significa esta pregunta?</div>
+      <p>${g.explicacion}</p>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title" style="color:var(--purple)">🔍 ¿Cómo puedo encontrar esta información?</div>
+      <ul>${tips}</ul>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title" style="color:var(--green)">💡 Ejemplos de respuestas posibles</div>
+      ${examples}
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title" style="color:var(--orange)">⚠️ Error frecuente a evitar</div>
+      <div class="error-box"><p>${g.error}</p></div>
+    </div>
+  `;
+
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById("modal-overlay")) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById("modal-overlay").classList.remove("open");
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+renderGrid();
+</script>
+</body>
+</html>
